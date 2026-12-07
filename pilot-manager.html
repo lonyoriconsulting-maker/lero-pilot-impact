@@ -1,0 +1,118 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>LERO Pilot & Impact Manager</title>
+<link href="https://googleapis.com" rel="stylesheet">
+<style>
+:root{--bg:#07111f;--surface:#0d1b2e;--surface-2:#12243d;--border:#1e3554;--text:#e6eef8;--muted:#8ea5c2;--accent:#38bdf8;--accent-2:#0ea5e9}
+*{box-sizing:border-box}body{margin:0;font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+h1,h2{font-family:'Space Grotesk',sans-serif;margin:0 0 .5rem}.mono{font-family:'JetBrains Mono',monospace}
+header{position:sticky;top:0;z-index:20;background:rgba(7,17,31,.94);border-bottom:1px solid var(--border);padding:.8rem 1.25rem;display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between}
+.brand{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.05rem}.brand span{color:var(--accent)}
+.tabs{display:flex;flex-wrap:wrap;gap:.4rem;border-bottom:1px solid var(--border);padding-bottom:.7rem;margin-bottom:1.1rem}
+button,.btn{background:var(--surface-2);color:var(--text);border:1px solid var(--border);padding:.45rem .8rem;border-radius:6px;font-size:.83rem;font-weight:600;cursor:pointer;text-decoration:none}
+button.primary{background:var(--accent-2);border-color:var(--accent-2);color:#04101d}
+main{max-width:1080px;margin:0 auto;padding:1.25rem}
+.tab{background:transparent;border-color:transparent;color:var(--muted)}.tab.active{background:var(--surface-2);border-color:var(--accent);color:var(--text)}
+.panel{display:none}.panel.active{display:block}
+.card,.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.1rem;margin-bottom:.9rem}
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:.85rem}
+.grid-4{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.75rem;margin-bottom:1rem}
+.stat .k{font-size:.75rem;color:var(--muted);text-transform:uppercase}.stat .v{font-family:'Space Grotesk',sans-serif;font-size:1.6rem;font-weight:700}
+label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:.2rem;font-weight:600}
+input,select,textarea{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:.48rem .6rem;font-family:inherit;font-size:.86rem}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.55rem;align-items:end;margin-bottom:.8rem}
+table{width:100%;border-collapse:collapse;font-size:.85rem}th,td{text-align:left;padding:.55rem;border-bottom:1px solid var(--border)}th{color:var(--muted);font-size:.74rem;text-transform:uppercase}
+.badge{display:inline-block;padding:.14rem .48rem;border-radius:999px;font-family:'JetBrains Mono',monospace;font-size:.7rem;font-weight:600;text-transform:uppercase}
+.b-simulated{background:rgba(245,158,11,.15);color:#fcd34d;border:1px solid rgba(245,158,11,.4)}
+.b-estimated{background:rgba(56,189,248,.15);color:#7dd3fc;border:1px solid rgba(56,189,248,.4)}
+.b-measured{background:rgba(16,185,129,.15);color:#6ee7b7;border:1px solid rgba(16,185,129,.4)}
+@media print{body{background:#fff;color:#111}header,.tabs,.no-print,button{display:none!important}.panel{display:block!important}.card,.stat{background:#fff;border:1px solid #cbd5e1;color:#111}.badge{background:#f1f5f9;color:#111;border:1px solid #64748b}}
+</style></head><body>
+<header>
+  <div class="brand">LERO <span>Pilot & Impact Manager</span></div>
+  <div style="display:flex;flex-wrap:wrap;gap:.45rem">
+    <a class="btn" href="impact.html">Public Impact Page</a>
+    <button onclick="exportJSON()">Export JSON</button>
+    <button onclick="impFile.click()">Import JSON</button>
+    <input id="impFile" type="file" accept=".json" style="display:none" onchange="importJSON(event)">
+    <button class="primary" onclick="window.print()">Download One-Page Grant Summary</button>
+    <button onclick="resetAll()">Reset</button>
+  </div>
+</header>
+<main>
+  <div class="tabs">
+    <button class="tab active" data-t="dash">Dashboard</button>
+    <button class="tab" data-t="setup">1. Pilot Setup</button>
+    <button class="tab" data-t="outcomes">2. Baseline vs Outcome</button>
+    <button class="tab" data-t="milestones">3. Milestones</button>
+    <button class="tab" data-t="budget">4. Budget</button>
+    <button class="tab" data-t="risks">5. Risk Log</button>
+    <button class="tab" data-t="evidence">6. Evidence Log</button>
+  </div>
+  <section id="dash" class="panel active"><div class="grid-4" id="stats"></div><div class="card"><h2 id="sTitle"></h2><p id="sMeta" style="color:var(--muted);font-size:.85rem"></p><p id="sProb"></p><p id="sBen"></p><p id="sSust" style="color:var(--muted)"></p></div></section>
+  <section id="setup" class="panel"><div class="card"><h2>Pilot Setup</h2><div class="grid-2">
+    <div><label>Title</label><input id="f_title" oninput="saveSetup()"></div>
+    <div><label>Organization & Location</label><input id="f_org" oninput="saveSetup()"></div>
+    <div><label>Target Funder / Call</label><input id="f_funder" oninput="saveSetup()"></div>
+    <div><label>Duration</label><input id="f_dates" oninput="saveSetup()"></div>
+    <div><label>Beneficiaries</label><div style="display:flex;gap:.4rem"><input id="f_ben" oninput="saveSetup()"><select id="f_ben_st" style="max-width:130px" onchange="saveSetup()"><option>estimated</option><option>measured</option><option>simulated</option></select></div></div>
+    <div><label>Sustainability</label><input id="f_sust" oninput="saveSetup()"></div>
+  </div><div style="margin-top:.7rem"><label>Problem Statement</label><textarea id="f_prob" oninput="saveSetup()"></textarea></div></div></section>
+  <section id="outcomes" class="panel"><div class="card"><h2>Baseline vs Outcome</h2><div class="row no-print">
+    <div><label>Indicator</label><input id="o_m"></div><div><label>Baseline</label><input id="o_b"></div><div><label>Status</label><select id="o_bs"><option>measured</option><option>estimated</option><option>simulated</option></select></div>
+    <div><label>Outcome</label><input id="o_o"></div><div><label>Status</label><select id="o_os"><option>simulated</option><option>estimated</option><option>measured</option></select></div>
+    <div><button class="primary" onclick="addOut()">+ Add</button></div>
+  </div><table><thead><tr><th>Indicator</th><th>Baseline</th><th>Outcome</th><th class="no-print"></th></tr></thead><tbody id="tb_o"></tbody></table></div></section>
+  <section id="milestones" class="panel"><div class="card"><h2>Milestones</h2><div class="row no-print">
+    <div><label>Date</label><input id="m_d" type="date"></div><div><label>Milestone</label><input id="m_n"></div><div><label>Deliverable</label><input id="m_v"></div><div><label>Status</label><select id="m_s"><option>Planned</option><option>In Progress</option><option>Completed</option></select></div>
+    <div><button class="primary" onclick="addMil()">+ Add</button></div>
+  </div><table><thead><tr><th>Date</th><th>Milestone</th><th>Deliverable</th><th>Status</th><th class="no-print"></th></tr></thead><tbody id="tb_m"></tbody></table></div></section>
+  <section id="budget" class="panel"><div class="card"><h2>Budget</h2><div class="row no-print">
+    <div><label>Item</label><input id="b_i"></div><div><label>Amount</label><input id="b_a" type="number"></div><div><label>Currency</label><select id="b_c"><option>TZS</option><option>USD</option></select></div><div><label>Source</label><input id="b_r"></div><div><label>Status</label><select id="b_s"><option>estimated</option><option>measured</option><option>simulated</option></select></div>
+    <div><button class="primary" onclick="addBud()">+ Add</button></div>
+  </div><table><thead><tr><th>Item</th><th>Amount</th><th>Source</th><th>Status</th><th class="no-print"></th></tr></thead><tbody id="tb_b"></tbody></table></div></section>
+  <section id="risks" class="panel"><div class="card"><h2>Risk Log</h2><div class="row no-print">
+    <div><label>Risk</label><input id="r_k"></div><div><label>Likelihood</label><select id="r_l"><option>Medium</option><option>High</option><option>Low</option></select></div><div><label>Mitigation & Owner</label><input id="r_m"></div>
+    <div><button class="primary" onclick="addRsk()">+ Add</button></div>
+  </div><table><thead><tr><th>Risk</th><th>Likelihood</th><th>Mitigation</th><th class="no-print"></th></tr></thead><tbody id="tb_r"></tbody></table></div></section>
+  <section id="evidence" class="panel"><div class="card"><h2>Evidence Log</h2><div class="row no-print">
+    <div><label>Date</label><input id="e_d" type="date"></div><div><label>Artifact</label><input id="e_a"></div><div><label>Indicator</label><input id="e_i"></div><div><label>Location</label><input id="e_l"></div>
+    <div><button class="primary" onclick="addEvd()">+ Add</button></div>
+  </div><table><thead><tr><th>Date</th><th>Artifact</th><th>Indicator</th><th>Location</th><th class="no-print"></th></tr></thead><tbody id="tb_e"></tbody></table></div></section>
+</main>
+<script>
+const K='lero_pilot_v1';
+const DEF={
+  setup:{title:'Northern Circuit Safari Camp & Fleet Pilot',org:'LERO Systems / Consulting — Arusha, Tanzania',funder:'Open / Grant & Pilot Ready',dates:'90 Days',ben:'1 operator desk + 5–10 cruiser crew (confirm at kickoff)',ben_st:'estimated',sust:'Sustained via TZS 350,000–500,000/mo SaaS fee funded by fuel & quoting time savings.',prob:'Arusha safari operators lose bookings to 45-minute manual quoting and unlogged diesel variance across camp generators and 4x4 cruisers.'},
+  outcomes:[{m:'WhatsApp inquiry-to-quote time',b:'Manual desk baseline (10 timed inquiries)',bs:'estimated',o:'< 3 minutes via Fleet Quote Twin',os:'simulated'},{m:'Camp generator diesel burn (L/mo)',b:'30-day pre-pilot fuel log',bs:'estimated',o:'Target reduction from Safari Camp 3D Twin',os:'simulated'}],
+  milestones:[{d:'2027-01-15',n:'30-day baseline fuel & quote-time audit',v:'Signed baseline CSV',s:'Planned'}],
+  budget:[{i:'Pilot onboarding & staff training',a:100000,c:'TZS',r:'Founding Client fixed setup rate',s:'measured'},{i:'3-month Fleet Bundle subscription',a:1500000,c:'TZS',r:'3 x TZS 500,000/mo published tier',s:'estimated'}],
+  risks:[{k:'Staff skip daily fuel/trip logs',l:'Medium',m:'Named camp/fleet lead + Friday WhatsApp check'},{k:'Office internet drops',l:'High',m:'Offline SQLite + Northern Circuit regex fallback'}],
+  evidence:[{d:'2026-12-07',a:'Automated E2E test suite & CI',i:'Quoting & failover reliability',l:'https://github.com'}]
+};
+let st=JSON.parse(localStorage.getItem(K)||'null')||structuredClone(DEF);
+const persist=()=>{localStorage.setItem(K,JSON.stringify(st));render();};
+const bdg=s=>`<span class="badge b-${s}">${s}</span>`;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab,.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById(b.dataset.t).classList.add('active');});
+function saveSetup(){st.setup={title:f_title.value,org:f_org.value,funder:f_funder.value,dates:f_dates.value,ben:f_ben.value,ben_st:f_ben_st.value,sust:f_sust.value,prob:f_prob.value};persist();}
+const addOut=()=>{if(!o_m.value.trim())return;st.outcomes.push({m:o_m.value,b:o_b.value,bs:o_bs.value,o:o_o.value,os:o_os.value});o_m.value=o_b.value=o_o.value='';persist();};
+const addMil=()=>{if(!m_n.value.trim())return;st.milestones.push({d:m_d.value,n:m_n.value,v:m_v.value,s:m_s.value});m_n.value=m_v.value='';persist();};
+const addBud=()=>{if(!b_i.value.trim())return;st.budget.push({i:b_i.value,a:+b_a.value||0,c:b_c.value,r:b_r.value,s:b_s.value});b_i.value=b_a.value=b_r.value='';persist();};
+const addRsk=()=>{if(!r_k.value.trim())return;st.risks.push({k:r_k.value,l:r_l.value,m:r_m.value});r_k.value=r_m.value='';persist();};
+const addEvd=()=>{if(!e_a.value.trim())return;st.evidence.push({d:e_d.value,a:e_a.value,i:e_i.value,l:e_l.value});e_a.value=e_i.value=e_l.value='';persist();};
+const del=(k,i)=>{st[k].splice(i,1);persist();};
+function render(){
+  const s=st.setup;f_title.value=s.title;f_org.value=s.org;f_funder.value=s.funder;f_dates.value=s.dates;f_ben.value=s.ben;f_ben_st.value=s.ben_st;f_sust.value=s.sust;f_prob.value=s.prob;
+  sTitle.textContent=s.title;sMeta.textContent=`${s.org} · ${s.funder} · ${s.dates}`;sProb.textContent=s.prob;sBen.innerHTML=`<strong>Beneficiaries:</strong> ${esc(s.ben)} ${bdg(s.ben_st)}`;sSust.innerHTML=`<strong>Sustainability:</strong> ${esc(s.sust)}`;
+  const c={simulated:0,estimated:0,measured:0};c[s.ben_st]++;st.outcomes.forEach(r=>{c[r.bs]++;c[r.os]++;});st.budget.forEach(r=>c[r.s]++);
+  stats.innerHTML=`<div class="stat"><div class="k">Measured</div><div class="v" style="color:#10b981">${c.measured}</div></div><div class="stat"><div class="k">Estimated</div><div class="v" style="color:#38bdf8">${c.estimated}</div></div><div class="stat"><div class="k">Simulated</div><div class="v" style="color:#f59e0b">${c.simulated}</div></div><div class="stat"><div class="k">Evidence</div><div class="v">${st.evidence.length}</div></div>`;
+  tb_o.innerHTML=st.outcomes.map((r,i)=>`<tr><td>${esc(r.m)}</td><td>${esc(r.b)} ${bdg(r.bs)}</td><td>${esc(r.o)} ${bdg(r.os)}</td><td class="no-print"><button onclick="del('outcomes',${i})">Remove</button></td></tr>`).join('');
+  tb_m.innerHTML=st.milestones.map((r,i)=>`<tr><td class="mono">${esc(r.d)}</td><td>${esc(r.n)}</td><td>${esc(r.v)}</td><td>${esc(r.s)}</td><td class="no-print"><button onclick="del('milestones',${i})">Remove</button></td></tr>`).join('');
+  tb_b.innerHTML=st.budget.map((r,i)=>`<tr><td>${esc(r.i)}</td><td class="mono">${esc(r.c)} ${(+r.a).toLocaleString()}</td><td>${esc(r.r)}</td><td>${bdg(r.s)}</td><td class="no-print"><button onclick="del('budget',${i})">Remove</button></td></tr>`).join('');
+  tb_r.innerHTML=st.risks.map((r,i)=>`<tr><td>${esc(r.k)}</td><td>${esc(r.l)}</td><td>${esc(r.m)}</td><td class="no-print"><button onclick="del('risks',${i})">Remove</button></td></tr>`).join('');
+  tb_e.innerHTML=st.evidence.map((r,i)=>`<tr><td class="mono">${esc(r.d)}</td><td>${esc(r.a)}</td><td>${esc(r.i)}</td><td class="mono">${esc(r.l)}</td><td class="no-print"><button onclick="del('evidence',${i})">Remove</button></td></tr>`).join('');
+}
+function exportJSON(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(st,null,2)],{type:'application/json'}));a.download='lero-pilot-impact.json';a.click();}
+function importJSON(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{st=JSON.parse(r.result);persist();};r.readAsText(f);}
+function resetAll(){if(confirm('Reset workspace?')){st=structuredClone(DEF);persist();}}
+render();
+</script></body></html>
